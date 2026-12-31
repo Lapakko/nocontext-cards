@@ -1,0 +1,39 @@
+# Every Monday: swap the picture people see when they share a link to the site. It does nothing else.
+name: Picture of the week
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: picture
+jobs:
+  swap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Pick this week's picture
+        run: ./pick.sh
+      - name: Save the swap
+        run: |
+          git add card.jpg
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Picture of the week"
+          git push
+      - name: Put only the picture in the folder to publish
+        run: mkdir public && cp card.jpg public/
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: public
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
